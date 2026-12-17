@@ -10,9 +10,9 @@ CMakeCache.txt
 *.dylib
 
 # Data and models
-data/
-dataset/
-models/
+/data
+/dataset/
+/models/
 cache/
 logs/
 ensemble/

@@ -1,60 +1,57 @@
-CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
-PROJECT(pollen_clf VERSION 1.4 LANGUAGES CXX)
-ENABLE_LANGUAGE(CXX)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+cmake_minimum_required(VERSION 3.10)
+
+project(pollen_clf VERSION 1.4 LANGUAGES CXX)
+
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-FIND_PACKAGE(OpenCV REQUIRED)
-LINK_LIBRARIES(${OpenCV_LIBS})
-include_directories("${OpenCV_INCLUDE_DIRS}")
+find_package(OpenCV REQUIRED)
 
-set(WITH_OPENMP OFF CACHE BOOL "Use openmp for pararell processing.")
+option(WITH_OPENMP "Use OpenMP for parallel processing" OFF)
+
+add_library(common_code STATIC
+    src/common_code.hpp
+    src/dataset/dataset.cpp
+    src/classifiers/classifiers.cpp
+    src/metrics/metrics.cpp
+    src/inference/extended_model.cpp
+    src/features/features.cpp
+    src/features/image_histogram_features.cpp
+    src/features/lbp_features.cpp
+    src/features/hog_features.cpp
+    src/features/spatial_histogram_features.cpp
+    src/features/combined_features.cpp
+    src/features/pca_combined_features.cpp
+    src/features/gabor_features.cpp
+    src/features/sift_bovw_features.cpp
+    src/features/fisher_features.cpp
+)
+
+target_include_directories(common_code PUBLIC
+    ${OpenCV_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/features
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/classifiers
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/dataset
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/metrics
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/inference
+)
+
+target_link_libraries(common_code PUBLIC ${OpenCV_LIBS})
 
 if(WITH_OPENMP)
-  find_package(OpenMP REQUIRED)
+    find_package(OpenMP REQUIRED)
+    target_link_libraries(common_code PUBLIC OpenMP::OpenMP_CXX)
+    target_compile_definitions(common_code PUBLIC USE_OPENMP)
+endif()
 
-  if(OPENMP_FOUND)
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
-    add_definitions(-DUSE_OPENMP)
-  endif(OPENMP_FOUND)
-endif(WITH_OPENMP)
+foreach(app train_clf test_clf show_BAA500)
+    add_executable(${app} apps/${app}.cpp)
+    target_link_libraries(${app} PRIVATE common_code)
+endforeach()
 
-add_library(common_code STATIC common_code.hpp
-  extended_model.hpp extended_model.cpp
-  dataset.cpp dataset.hpp
-  classifiers.cpp classifiers.hpp
-  metrics.cpp metrics.hpp
-  features.cpp features.hpp
-  image_histogram_features.hpp image_histogram_features.cpp
-
-  # Add your feature extractors modules here
-  lbp_features.hpp lbp_features.cpp
-  hog_features.hpp hog_features.cpp
-  spatial_histogram_features.hpp spatial_histogram_features.cpp
-  combined_features.hpp combined_features.cpp
-  pca_combined_features.hpp pca_combined_features.cpp
-  gabor_features.hpp gabor_features.cpp
-  sift_bovw_features.hpp sift_bovw_features.cpp
-  fisher_features.hpp fisher_features.cpp
-  )
-
-
-add_executable(show_BAA500 show_BAA500.cpp)
-target_link_libraries(show_BAA500 common_code)
-
-add_executable(train_clf train_clf.cpp)
-target_link_libraries(train_clf common_code)
-
-add_executable(test_clf test_clf.cpp)
-target_link_libraries(test_clf common_code)
-
-add_executable(extract_rotated extract_rotated.cpp)
-target_link_libraries(extract_rotated common_code)
-
-add_executable(extract_augmented extract_augmented.cpp)
-target_link_libraries(extract_augmented common_code)
-
-
-add_executable(extract_rotated_model extract_rotated_model.cpp)
-target_link_libraries(extract_rotated_model common_code)
+foreach(tool extract_rotated extract_augmented extract_rotated_model)
+    add_executable(${tool} tools/${tool}.cpp)
+    target_link_libraries(${tool} PRIVATE common_code)
+endforeach()
