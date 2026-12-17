@@ -1,0 +1,31 @@
+cat > .gitignore <<'EOF'
+# Build
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.a
+*.so
+*.dylib
+
+# Data and models
+data/
+dataset/
+models/
+cache/
+logs/
+ensemble/
+*.pollen
+*.csv
+*.yml
+*.yaml
+
+# Local files
+.DS_Store
+.vscode/
+.idea/
+*.bak
+*.zip
+REPORT.*
+EOF
